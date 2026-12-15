@@ -309,7 +309,89 @@ elif menu == "Student Management":
     )
 
     st.dataframe(students, use_container_width=True)
-    
+    st.subheader("Edit or Delete Student")
+
+    if not students.empty:
+        action = st.radio(
+            "Choose an action",
+            ["Edit Student", "Delete Student"],
+            horizontal=True,
+            key="student_action"
+        )
+
+        selected_roll = st.selectbox(
+            "Select Roll Number",
+            students["roll_no"].astype(str).tolist(),
+            key="student_roll"
+        )
+
+        selected_student = students[
+            students["roll_no"].astype(str) == selected_roll
+        ].iloc[0]
+
+        if action == "Edit Student":
+            with st.form("edit_student_form"):
+                new_name = st.text_input(
+                    "Student Name",
+                    value=str(selected_student["name"])
+                )
+                new_department = st.text_input(
+                    "Department",
+                    value=str(selected_student["department"])
+                )
+                new_year = st.selectbox(
+                    "Year",
+                    ["1st Year", "2nd Year", "3rd Year", "4th Year"],
+                    index=["1st Year", "2nd Year", "3rd Year", "4th Year"].index(
+                        str(selected_student["year"])
+                    )
+                )
+
+                update_button = st.form_submit_button("Update Student")
+
+                if update_button:
+                    if new_name.strip() and new_department.strip():
+                        cursor.execute(
+                            """UPDATE students
+                            SET name=?, department=?, year=?
+                            WHERE roll_no=?""",
+                            (
+                                new_name.strip(),
+                                new_department.strip(),
+                                new_year,
+                                selected_roll
+                            )
+                        )
+                        conn.commit()
+                        st.success("Student updated successfully!")
+                        st.rerun()
+                    else:
+                        st.warning("Please fill in all details.")
+
+        elif action == "Delete Student":
+            confirm = st.checkbox(
+                "I confirm that I want to delete this student",
+                key="confirm_student_delete"
+            )
+
+            if st.button("Delete Student", key="delete_student_button"):
+                if confirm:
+                    cursor.execute(
+                        "DELETE FROM seating WHERE roll_no=?",
+                        (selected_roll,)
+                    )
+                    cursor.execute(
+                        "DELETE FROM students WHERE roll_no=?",
+                        (selected_roll,)
+                    )
+                    conn.commit()
+                    st.success("Student deleted successfully!")
+                    st.rerun()
+                else:
+                    st.warning("Please confirm before deleting.")
+
+    else:
+        st.info("No students available to edit or delete.")
 elif menu == "Faculty Management":
     st.header("👩‍🏫 Faculty Management")
 
@@ -348,6 +430,88 @@ elif menu == "Faculty Management":
     )
 
     st.dataframe(faculty, use_container_width=True)
+    st.subheader("Edit or Delete Faculty")
+
+    if not faculty.empty:
+        action = st.radio(
+            "Choose an action",
+            ["Edit Faculty", "Delete Faculty"],
+            horizontal=True,
+            key="faculty_action"
+        )
+
+        selected_id = st.selectbox(
+            "Select Faculty ID",
+            faculty["faculty_id"].astype(str).tolist(),
+            key="faculty_selected_id"
+        )
+
+        selected_faculty = faculty[
+            faculty["faculty_id"].astype(str) == selected_id
+        ].iloc[0]
+
+        if action == "Edit Faculty":
+            with st.form("edit_faculty_form"):
+                new_name = st.text_input(
+                    "Faculty Name",
+                    value=str(selected_faculty["name"])
+                )
+
+                new_department = st.text_input(
+                    "Department",
+                    value=str(selected_faculty["department"])
+                )
+
+                new_availability = st.selectbox(
+                    "Availability",
+                    ["Available", "Not Available"],
+                    index=(
+                        0 if str(selected_faculty["availability"]) == "Available"
+                        else 1
+                    )
+                )
+
+                update_faculty = st.form_submit_button("Update Faculty")
+
+                if update_faculty:
+                    if new_name.strip() and new_department.strip():
+                        cursor.execute(
+                            """UPDATE faculty
+                            SET name=?, department=?, availability=?
+                            WHERE faculty_id=?""",
+                            (
+                                new_name.strip(),
+                                new_department.strip(),
+                                new_availability,
+                                selected_id
+                            )
+                        )
+                        conn.commit()
+                        st.success("Faculty updated successfully!")
+                        st.rerun()
+                    else:
+                        st.warning("Please fill in all details.")
+
+        elif action == "Delete Faculty":
+            confirm = st.checkbox(
+                "I confirm that I want to delete this faculty member",
+                key="confirm_faculty_delete"
+            )
+
+            if st.button("Delete Faculty", key="delete_faculty_button"):
+                if confirm:
+                    cursor.execute(
+                        "DELETE FROM faculty WHERE faculty_id=?",
+                        (selected_id,)
+                    )
+                    conn.commit()
+                    st.success("Faculty deleted successfully!")
+                    st.rerun()
+                else:
+                    st.warning("Please confirm before deleting.")
+
+    else:
+        st.info("No faculty records available.")
 elif menu == "Hall Management":
     st.header("🏫 Examination Hall Management")
 
@@ -387,6 +551,112 @@ elif menu == "Hall Management":
     )
 
     st.dataframe(halls, use_container_width=True)
+    if not halls.empty:
+        st.divider()
+        st.subheader("Edit or Delete Hall")
+
+        selected_hall_id = st.selectbox(
+            "Select Hall ID",
+            halls["hall_id"].astype(str).tolist(),
+            key="hall_manage_select"
+        )
+
+        selected_hall = halls[
+            halls["hall_id"].astype(str) == selected_hall_id
+        ].iloc[0]
+
+        with st.form("hall_edit_form"):
+            new_hall_id = st.text_input(
+                "Hall ID",
+                value=str(selected_hall["hall_id"])
+            )
+
+            new_hall_name = st.text_input(
+                "Hall Name",
+                value=str(selected_hall["hall_name"])
+            )
+
+            new_building = st.text_input(
+                "Building / Block",
+                value=str(selected_hall["building"])
+            )
+
+            new_capacity = st.number_input(
+                "Seating Capacity",
+                min_value=1,
+                step=1,
+                value=int(selected_hall["capacity"])
+            )
+
+            update_hall = st.form_submit_button("Update Hall")
+
+            if update_hall:
+                if new_hall_id.strip() and new_hall_name.strip() and new_building.strip():
+                    try:
+                        cursor.execute(
+                            """UPDATE halls
+                            SET hall_id=?, hall_name=?, building=?, capacity=?
+                            WHERE id=?""",
+                            (
+                                new_hall_id.strip(),
+                                new_hall_name.strip(),
+                                new_building.strip(),
+                                int(new_capacity),
+                                int(selected_hall["id"])
+                            )
+                        )
+
+                        cursor.execute(
+                            "UPDATE seating SET hall_name=? WHERE hall_name=?",
+                            (new_hall_name.strip(), selected_hall["hall_name"])
+                        )
+
+                        cursor.execute(
+                            "UPDATE duties SET hall_name=? WHERE hall_name=?",
+                            (new_hall_name.strip(), selected_hall["hall_name"])
+                        )
+
+                        conn.commit()
+                        st.success("Hall updated successfully!")
+                        st.rerun()
+
+                    except sqlite3.IntegrityError:
+                        conn.rollback()
+                        st.error("This Hall ID already exists.")
+                else:
+                    st.warning("Please fill in all details.")
+
+        confirm_hall_delete = st.checkbox(
+            "I confirm that I want to delete this hall",
+            key="confirm_hall_delete"
+        )
+
+        if st.button(
+            "Delete Hall",
+            key="delete_hall_button",
+            disabled=not confirm_hall_delete
+        ):
+            cursor.execute(
+                "DELETE FROM seating WHERE hall_name=?",
+                (selected_hall["hall_name"],)
+            )
+
+            cursor.execute(
+                "DELETE FROM duties WHERE hall_name=?",
+                (selected_hall["hall_name"],)
+            )
+
+            cursor.execute(
+                "DELETE FROM halls WHERE id=?",
+                (int(selected_hall["id"]),)
+            )
+
+            conn.commit()
+            st.success("Hall deleted successfully!")
+            st.rerun()
+
+    else:
+        st.info("No halls available to edit or delete.")
     
     
 elif menu == "Exam Management":
@@ -424,6 +694,97 @@ elif menu == "Exam Management":
     )
 
     st.dataframe(exams, use_container_width=True)
+    if not exams.empty:
+        st.divider()
+        st.subheader("Edit or Delete Examination")
+
+        selected_exam_id = st.selectbox(
+            "Select Examination",
+            exams["id"].tolist(),
+            format_func=lambda x: exams.loc[
+                exams["id"] == x, "exam_name"
+            ].iloc[0],
+            key="edit_exam_select"
+        )
+
+        selected_exam = exams[
+            exams["id"] == selected_exam_id
+        ].iloc[0]
+
+        with st.form("edit_exam_form"):
+            new_exam_name = st.text_input(
+                "Examination Name",
+                value=str(selected_exam["exam_name"])
+            )
+
+            new_subject = st.text_input(
+                "Subject Name",
+                value=str(selected_exam["subject"])
+            )
+
+            new_exam_date = st.date_input(
+                "Examination Date",
+                value=pd.to_datetime(selected_exam["exam_date"]).date()
+            )
+
+            new_session = st.selectbox(
+                "Exam Session",
+                ["Morning", "Afternoon"],
+                index=(
+                    0 if selected_exam["session"] == "Morning" else 1
+                )
+            )
+
+            update_exam = st.form_submit_button("Update Examination")
+
+            if update_exam:
+                if new_exam_name.strip() and new_subject.strip():
+                    cursor.execute(
+                        """UPDATE exams
+                        SET exam_name=?, subject=?, exam_date=?, session=?
+                        WHERE id=?""",
+                        (
+                            new_exam_name.strip(),
+                            new_subject.strip(),
+                            str(new_exam_date),
+                            new_session,
+                            int(selected_exam_id)
+                        )
+                    )
+                    conn.commit()
+                    st.success("Examination updated successfully!")
+                    st.rerun()
+                else:
+                    st.warning("Please fill in all details.")
+
+        confirm_exam_delete = st.checkbox(
+            "I confirm that I want to delete this examination",
+            key="confirm_exam_delete"
+        )
+
+        if st.button(
+            "Delete Examination",
+            key="delete_exam_button",
+            disabled=not confirm_exam_delete
+        ):
+            cursor.execute(
+                "DELETE FROM seating WHERE exam_id=?",
+                (int(selected_exam_id),)
+            )
+            cursor.execute(
+                "DELETE FROM duties WHERE exam_id=?",
+                (int(selected_exam_id),)
+            )
+            cursor.execute(
+                "DELETE FROM exams WHERE id=?",
+                (int(selected_exam_id),)
+            )
+            conn.commit()
+            st.success("Examination and related records deleted!")
+            st.rerun()
+
+    else:
+        st.info("No examinations available to edit or delete.")
 elif menu == "Seating Allocation":
     st.header("Seating Allocation")
 
@@ -540,8 +901,67 @@ elif menu == "Seating Allocation":
 
         if not saved.empty:
             st.dataframe(saved, use_container_width=True)
+
+    st.divider()
+    st.subheader("Manage Seating Allocation")
+
+    selected_roll = st.selectbox(
+        "Select Student Roll Number",
+        saved["Roll Number"].tolist(),
+        key="manage_seating_roll"
+    )
+
+    current_hall = saved.loc[
+        saved["Roll Number"] == selected_roll, "Hall"
+    ].iloc[0]
+
+    hall_list = halls["hall_name"].tolist()
+
+    new_hall = st.selectbox(
+        "Select New Hall",
+        hall_list,
+        index=hall_list.index(current_hall),
+        key="new_seating_hall"
+    )
+
+    action = st.radio(
+        "Choose Action",
+        ["Edit Seating", "Delete Seating"],
+        key="seating_action"
+    )
+
+    if action == "Edit Seating":
+        if st.button("Update Seating"):
+            cursor.execute("""
+                UPDATE seating
+                SET hall_name = ?
+                WHERE exam_id = ? AND roll_no = ?
+            """, (new_hall, exam_id, selected_roll))
+
+            conn.commit()
+            st.success("Seating allocation updated successfully!")
+            st.rerun()
+
+    else:
+        confirm = st.checkbox(
+            "Confirm deletion of this seating assignment",
+            key="confirm_seating_delete"
+        )
+
+        if st.button("Delete Seating"):
+            if confirm:
+                cursor.execute("""
+                    DELETE FROM seating
+                    WHERE exam_id = ? AND roll_no = ?
+                """, (exam_id, selected_roll))
+
+                conn.commit()
+                st.success("Seating assignment deleted!")
+                st.rerun()
+            else:
+                st.warning("Please confirm before deleting.")
         else:
-            st.info("No saved seating allocation for this examination yet.")    
+                st.info("No saved seating allocation for this examination yet.")    
 elif menu == "Invigilation Duty":
     st.header("Invigilation Duty Management")
 
@@ -592,11 +1012,12 @@ elif menu == "Invigilation Duty":
         st.write("**Session:**", session)
 
         assigned = pd.read_sql_query("""
-            SELECT faculty_id
-            FROM duties
-            WHERE exam_date = ? AND session = ?
-        """, conn, params=(exam_date, session))
-
+    SELECT faculty_id
+    FROM duties
+    WHERE exam_date = ?
+    AND session = ?
+    AND exam_id != ?
+""", conn, params=(exam_date, session, exam_id))
         assigned_ids = assigned["faculty_id"].tolist()
 
         available_faculty = faculty[
@@ -707,7 +1128,7 @@ elif menu == "Reports & Downloads":
                    st.name AS 'Student Name',
                    s.hall_name AS 'Hall'
             FROM seating s
-            JOIN exams e ONz s.exam_id = e.id
+            JOIN exams e ON s.exam_id = e.id
             JOIN students st ON s.roll_no = st.roll_no
             ORDER BY e.exam_name, s.hall_name
         """, conn)
